@@ -1,0 +1,34 @@
+# IntelliJ settings
+.idea/
+*.iml
+
+# Scala and sbt generated files
+.bsp/
+.bloop/
+.metals/
+target/
+project/target/
+project/project/
+
+# Spark local generated files
+spark-warehouse/
+metastore_db/
+derby.log
+checkpoints/
+checkpoint/
+*.log
+
+# Python generated files
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+Thumbs.db
