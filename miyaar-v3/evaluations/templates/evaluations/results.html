@@ -1,9 +1,0 @@
-{% extends 'base.html' %}
-{% block title %}نتائجي{% endblock %}
-{% block content %}
-<header class="hero"><div><p class="eyebrow">الملف الشخصي · {{ doctor.get_role_display }}</p><h1>{{ doctor.name }}</h1><p>{{ doctor.get_role_display }} · المدير الطبي: <bdi>{{ director_name }}</bdi></p></div>{% if roles.complaints %}<a class="button" href="{% url 'complaints' %}">شكاوى المرضى ←</a>{% endif %}</header>
-{% include 'evaluations/report_filter.html' %}
-<div class="metrics"><div class="metric"><span>نسبة نعم بالفترة</span><strong>{% if summary.percentage != None %}{{ summary.percentage|floatformat:"-2" }}٪{% else %}—{% endif %}</strong></div><div class="metric"><span>التقييمات الموثّقة</span><strong>{{ summary.count }}</strong></div></div>
-{% include 'evaluations/record_list.html' %}
-{% endblock %}
-

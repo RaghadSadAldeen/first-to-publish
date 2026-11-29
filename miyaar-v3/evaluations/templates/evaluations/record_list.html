@@ -1,6 +1,0 @@
-<section class="panel"><header class="panel-head"><h2>سجل التقييمات</h2></header>
-{% for review in reviews %}
-<a class="item record-link" href="{% url 'review_detail' review.pk %}"><div class="item-main"><strong>{{ review.get_kind_display }}</strong><small>تاريخ التقييم <bdi>{{ review.date|date:"j F Y" }}</bdi> · المقيّم <bdi>{{ review.shown_evaluator }}</bdi></small></div><span class="pill neutral">{% if review.percentage != None %}{{ review.percentage|floatformat:"-2" }}٪{% else %}غير محدد{% endif %}</span><span class="text-link">تفاصيل ←</span></a>
-{% empty %}<p class="empty">ما في تقييمات بالفترة المحددة.</p>{% endfor %}
-</section>
-

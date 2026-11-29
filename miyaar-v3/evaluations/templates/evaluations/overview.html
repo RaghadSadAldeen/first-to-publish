@@ -1,9 +1,0 @@
-{% extends 'base.html' %}{% block title %}لوحة المتابعة{% endblock %}{% block content %}
-<header class="hero"><div><p class="eyebrow">{{ roles.label }}</p><h1>نظرة شاملة على المتابعة الطبية</h1><p>آخر التقييمات الموثقة.</p></div><a class="button secondary" href="{% url 'report' %}">كل التقارير ←</a></header>
-<div class="metrics"><div class="metric"><span>الأطباء الفعّالون</span><strong>{{ doctor_count }}</strong></div><div class="metric"><span>التقييمات الموثقة</span><strong>{{ review_count }}</strong></div><div class="metric"><span>شكاوى المرضى</span><strong>{{ complaint_count }}</strong></div></div>
-<section class="panel"><header class="panel-head"><h2>آخر التقييمات</h2></header>
-{% if recent %}<div class="table-wrap"><table>
-  <thead><tr><th>الطبيب</th><th>نوع التقييم</th><th>المقيّم</th><th>التاريخ</th><th></th></tr></thead>
-  <tbody>{% for item in recent %}<tr><td><strong>{{ item.doctor.name }}</strong></td><td>{{ item.get_kind_display }}</td><td>{{ item.shown_evaluator }}</td><td><bdi>{{ item.date|date:"j F Y" }}</bdi></td><td><a class="text-link" href="{% url 'review_detail' item.pk %}">فتح ←</a></td></tr>{% endfor %}</tbody>
-</table></div>{% else %}<p class="empty">لا توجد تقييمات محفوظة.</p>{% endif %}</section>
-{% endblock %}
