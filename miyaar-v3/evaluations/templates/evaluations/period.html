@@ -1,0 +1,6 @@
+<form method="get" class="filters">
+  <div class="field"><label for="period-mode">الفترة</label><select id="period-mode" name="mode"><option value="week" {% if mode == 'week' %}selected{% endif %}>أسبوعية</option><option value="month" {% if mode == 'month' %}selected{% endif %}>شهرية</option></select></div>
+  <div class="field"><label for="period-day">يوم من الأسبوع</label><input id="period-day" type="date" name="day" value="{% if mode == 'week' %}{{ picker }}{% endif %}"></div>
+  <div class="field"><label for="period-month">الشهر</label><input id="period-month" type="month" name="month" value="{% if mode == 'month' %}{{ picker }}{% endif %}"></div>
+  <button class="button secondary" type="submit">عرض الفترة</button>
+</form>

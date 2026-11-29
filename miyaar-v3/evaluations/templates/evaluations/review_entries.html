@@ -1,0 +1,4 @@
+{% for item in review.entries %}
+<div class="item"><div class="item-main"><strong>{{ item.title }}</strong>{% if item.note %}<p class="note-content">{{ item.note }}</p>{% endif %}</div>
+<span class="pill {% if item.answer == 'yes' %}success{% elif item.answer == 'no' %}negative{% else %}neutral{% endif %}">{{ item.label }}</span></div>
+{% endfor %}

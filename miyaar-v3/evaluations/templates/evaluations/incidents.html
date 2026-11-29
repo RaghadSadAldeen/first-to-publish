@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}سجل الأحداث{% endblock %}
+{% block content %}
+<header class="hero">
+  <div><p class="eyebrow">لوحة الطبيب المسؤول</p><h1>سجل الأحداث</h1><p>راجع الأحداث والإجراءات المسجّلة داخل تقييمات الأطباء، مع التواريخ والتوثيق.</p></div>
+</header>
+<section class="panel">
+  <header class="panel-head"><h2>الأحداث الموثّقة</h2></header>
+  {% for item in review_events %}
+  <article class="incident">
+    <header class="incident-meta"><strong>{{ item.doctor.name }}</strong><time class="muted"><bdi>{{ item.date|date:"j F Y" }}</bdi></time></header>
+    <p class="incident-description">{{ item.event_note }}</p>
+    <footer class="help">وثّقه {{ item.evaluator_name }} · آخر حفظ <bdi>{{ item.updated_at|date:"j F Y، H:i" }}</bdi> · <a class="text-link" href="{% url 'review_detail' item.pk %}">فتح التقييم وسجل التوثيق ←</a></footer>
+  </article>
+  {% endfor %}
+  {% for incident in incidents %}
+  <article class="incident">
+    <header class="incident-meta"><strong>{{ incident.doctor.name }}</strong><span class="pill neutral">{{ incident.department }}</span><time class="muted" datetime="{{ incident.date|date:'Y-m-d' }}"><bdi>{{ incident.date|date:"Y-m-d" }} {% if incident.event_time %}{{ incident.event_time|time:"H:i" }}{% endif %}</bdi></time></header>
+    <p class="incident-description">{{ incident.description }}</p>
+    {% if incident.action %}<p class="incident-action"><strong>الإجراء المتخذ</strong><br>{{ incident.action }}</p>{% endif %}
+    <footer class="help">وثّقه <bdi>{{ incident.recorded_by.get_username }}</bdi> · وقت التوثيق <bdi>{{ incident.created_at|date:"Y-m-d H:i"|default:"غير موثّق سابقاً" }}</bdi></footer>
+  </article>
+  {% endfor %}{% if not incidents and not review_events %}<p class="empty">لسّا ما في أحداث موثّقة.</p>{% endif %}
+</section>
+{% endblock %}
+
+

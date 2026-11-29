@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}صفحتي{% endblock %}
+{% block content %}
+<header class="hero"><div><p class="eyebrow">{{ roles.label }}</p><h1>{{ roles.name|default:user.get_username }}</h1></div></header>
+{% if form %}
+<div class="metrics">
+  <div class="metric"><span>الأخصائيون الفعّالون</span><strong>{{ specialists }}</strong></div>
+  <div class="metric"><span>المقيمون الفعّالون</span><strong>{{ residents }}</strong></div>
+</div>
+<section class="panel form-panel">
+  <header class="panel-head"><h2>اسمي كما بيظهر للأطباء</h2></header>
+  <form method="post" class="stack">{% csrf_token %}{{ form.non_field_errors }}
+    {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+    <div class="actions"><button class="button" type="submit">حفظ</button></div>
+  </form>
+</section>
+{% else %}
+<section class="panel form-panel">
+  <header class="panel-head"><h2>بياناتي الشخصية</h2></header>
+  <div class="documentation-meta">
+    <span>الاسم<strong>{{ roles.name }}</strong></span>
+    <span>المسار<strong>{{ roles.label }}</strong></span>
+    <span>اسم المستخدم<strong><bdi>{{ user.get_username }}</bdi></strong></span>
+  </div>
+</section>
+{% endif %}
+<section class="panel form-panel">
+  <header class="panel-head"><h2>كلمة المرور</h2></header>
+  <div class="actions"><a class="button secondary" href="{% url 'change_password' %}">تغيير كلمة المرور</a></div>
+</section>
+{% endblock %}

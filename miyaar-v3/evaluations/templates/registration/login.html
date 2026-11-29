@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block content %}
+<div class="login-layout">
+  <section class="login-form">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"></span><span>مِعيار<small>تقييم الأطباء</small></span></a>
+    <div>
+      <h1>{% if user.is_authenticated %}تبديل الحساب{% else %}تسجيل الدخول{% endif %}</h1>
+      <p class="muted">{% if user.is_authenticated %}الحساب الحالي <bdi>{{ user.get_username }}</bdi>. ادخل بيانات الحساب اللي بدك تنتقل إله.{% else %}ادخل باسم المستخدم وكلمة المرور الخاصة بحسابك.{% endif %}</p>
+    </div>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<p class="login-error" role="alert">تأكد من اسم المستخدم وكلمة المرور، ومن لغة لوحة المفاتيح.</p>{% endif %}
+      <div class="field"><label for="{{ form.username.id_for_label }}">اسم المستخدم</label>{{ form.username }}{{ form.username.errors }}</div>
+      <div class="field"><label for="{{ form.password.id_for_label }}">كلمة المرور</label><div class="password-field">{{ form.password }}<button id="toggle-password" class="text-link" type="button" aria-pressed="false" aria-controls="id_password" hidden>إظهار كلمة المرور</button></div>{{ form.password.errors }}</div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button" type="submit">دخول إلى مِعيار <span aria-hidden="true">←</span></button>
+    </form>
+  </section>
+  <div class="login-art" aria-hidden="true">
+    <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
+    <div class="art-mark"><span class="brand-mark"></span></div>
+    <div class="art-bars"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+<script src="{% static 'evaluations/login.js' %}" defer></script>
+{% endblock %}

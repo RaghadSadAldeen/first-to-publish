@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: miyaar
+    runtime: python
+    buildCommand: bash build.sh
+    startCommand: python -m gunicorn hospital_eval.wsgi:application --bind 0.0.0.0:$PORT --access-logfile - --error-logfile -
+    healthCheckPath: /accounts/login/
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: hospital_eval.settings_production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+
