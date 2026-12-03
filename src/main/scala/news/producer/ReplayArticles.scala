@@ -56,6 +56,7 @@ object ReplayArticles {
       producer = new KafkaProducer[String, String](properties)
       println(s"Starting replay to topic: $topic")
       println(s"Replay delay: $delayMillis ms")
+      val messages = articles.selectExpr(
         "CAST(articleId AS STRING) AS articleId",
         "to_json(struct(*)) AS message"
       ).toLocalIterator()
