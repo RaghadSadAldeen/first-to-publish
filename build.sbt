@@ -24,3 +24,4 @@ scalacOptions ++= Seq(
   "-deprecation",
   "-feature"
 )
+Compile / unmanagedSourceDirectories += baseDirectory.value / "evaluation"
