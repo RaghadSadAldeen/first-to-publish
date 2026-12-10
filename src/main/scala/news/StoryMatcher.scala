@@ -145,7 +145,7 @@ object StoryMatcher {
   def matchBatch(
                   incomingArticles: DataFrame,
                   previousArticles: DataFrame,
-                  similarityThreshold: Double = 0.40,
+                  similarityThreshold: Double = 0.25,
                   numHashTables: Int = 5,
                   numFeatures: Int = 262144,
                   maxHoursApart: Double = 48.0

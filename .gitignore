@@ -34,3 +34,6 @@ venv/
 Thumbs.db
 /data/raw/
 *.crc
+
+# Pipeline output written locally until MongoDB is ready
+output/
