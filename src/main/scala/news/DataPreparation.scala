@@ -14,7 +14,7 @@ object DataPreparation {
     )
 
     val outputPath = args.lift(1).getOrElse(
-      "data/prepared/news_march_2021"
+      "data/prepared/news_jan_mar_2021"
     )
 
     val spark = SparkSession.builder()
@@ -32,14 +32,20 @@ object DataPreparation {
         .option("multiLine", "true")
         .json(inputPath)
 
-      // 2. Select English articles from the three sources.
+      // 2. Select English articles from nine national sources.
       val selectedNews = rawNews
         .filter(
           col("language") === "en" &&
             col("source-name").isin(
               "BBC News",
               "The Guardian",
-              "Sky.com"
+              "Sky.com",
+              "Daily Mail",
+              "Mirror Online",
+              "Express",
+              "Telegraph.co.uk",
+              "The Sun",
+              "Independent"
             )
         )
         .withColumn(
@@ -47,11 +53,11 @@ object DataPreparation {
           try_to_timestamp(col("publishedAt"))
         )
 
-      // 3. Select March 2021 in UTC and standardise the fields.
+      // 3. Select January–March 2021 in UTC and standardise the fields.
       val preparedNews = selectedNews
         .filter(
           col("publicationTime") >=
-            lit("2021-03-01T00:00:00Z").cast("timestamp")
+            lit("2021-01-01T00:00:00Z").cast("timestamp")
         )
         .filter(
           col("publicationTime") <
@@ -65,8 +71,11 @@ object DataPreparation {
 
           trim(col("source-name")).as("source"),
 
-          trim(col("title")).as("title"),
-
+          regexp_replace(
+            trim(col("title")),
+            "(?i)\\s+[-|–]\\s+(BBC News|BBC Sport|bbc\\.co\\.uk|The Guardian|MSN UK|Sky News|sky\\.com|Daily Mail|Mirror Online|Mirror\\.co\\.uk|Scottish Daily Record|Daily Express|Express|Telegraph\\.co\\.uk|The Telegraph|The Sun|The Independent)$",
+            ""
+          ).as("title"),
           trim(
             concat_ws(
               " ",
