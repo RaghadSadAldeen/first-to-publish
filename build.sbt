@@ -18,6 +18,7 @@ libraryDependencies ++= Seq(
 Compile / run / fork := true
 
 Compile / run / javaOptions += "-Dfile.encoding=UTF-8"
+Compile / run / javaOptions ++= Seq("-Duser.language=en", "-Duser.country=US")
 
 scalacOptions ++= Seq(
   "-encoding", "UTF-8",
