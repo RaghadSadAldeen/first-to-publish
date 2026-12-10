@@ -23,7 +23,7 @@ object ReplayArticles {
     }
     val topic = "news-articles"
     val inputPath = "data/prepared/news_jan_mar_2021"
-    
+
     val sentCount = new AtomicLong(0)
     val failedCount = new AtomicLong(0)
     val totalLatency = new AtomicLong(0)
