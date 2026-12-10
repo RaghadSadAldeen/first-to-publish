@@ -147,7 +147,8 @@ object StoryMatcher {
                   previousArticles: DataFrame,
                   similarityThreshold: Double = 0.40,
                   numHashTables: Int = 5,
-                  numFeatures: Int = 262144
+                  numFeatures: Int = 262144,
+                  maxHoursApart: Double = 48.0
                 ): MatchResult = {
 
     require(
@@ -159,12 +160,17 @@ object StoryMatcher {
       "articleId", "source", "title", "text", "url", "publishedAt"
     )
 
+    // Accept publishedAt as string or timestamp
+    val previous = previousArticles
+      .withColumn("publishedAt", col("publishedAt").cast(TimestampType))
+
     val incoming = incomingArticles
       .select(articleColumns.map(col): _*)
+      .withColumn("publishedAt", col("publishedAt").cast(TimestampType))
       .dropDuplicates("articleId")
 
     val newArticles = incoming.join(
-      previousArticles.select("articleId"),
+      previous.select("articleId"),
       Seq("articleId"),
       "left_anti"
     )
@@ -181,10 +187,10 @@ object StoryMatcher {
       .withColumn("jaccardSimilarity", lit(0.0))
 
     if (newArticles.limit(1).count() == 0) {
-      return MatchResult(emptyArticles, previousArticles, emptyPairs, emptyPairs)
+      return MatchResult(emptyArticles, previous, emptyPairs, emptyPairs)
     }
 
-    val oldArticles = previousArticles
+    val oldArticles = previous
       .select((Seq(col("storyId")) ++ articleColumns.map(col)): _*)
       .withColumn("isExisting", lit(true))
 
@@ -215,6 +221,8 @@ object StoryMatcher {
         col("datasetB.tokens").as("tokensB"),
         col("datasetA.isExisting").as("isExistingA"),
         col("datasetB.isExisting").as("isExistingB"),
+        col("datasetA.publishedAt").as("publishedAtA"),
+        col("datasetB.publishedAt").as("publishedAtB"),
         lit(false).as("sameCanonicalUrl")
       )
       .filter(col("articleIdA") < col("articleIdB"))
@@ -234,6 +242,8 @@ object StoryMatcher {
         col("b.tokens").as("tokensB"),
         col("a.isExisting").as("isExistingA"),
         col("b.isExisting").as("isExistingB"),
+        col("a.publishedAt").as("publishedAtA"),
+        col("b.publishedAt").as("publishedAtB"),
         lit(true).as("sameCanonicalUrl")
       )
       .filter(col("articleIdA") < col("articleIdB"))
@@ -241,6 +251,15 @@ object StoryMatcher {
 
     val verifiedCandidates = lshCandidates
       .unionByName(urlCandidates)
+      .withColumn(
+        "hoursApart",
+        abs(unix_timestamp(col("publishedAtA")) -
+          unix_timestamp(col("publishedAtB"))) / 3600.0
+      )
+      .filter(
+        col("hoursApart").isNotNull &&
+          col("hoursApart") <= maxHoursApart
+      )
       .withColumn(
         "intersectionSize",
         size(array_intersect(col("tokensA"), col("tokensB")))
@@ -281,20 +300,10 @@ object StoryMatcher {
       .select("articleId", "isExisting", "storyId", "publishedAt")
       .collect()
       .map { row =>
-        val publishedValue = row.getAs[String]("publishedAt")
-
+        // publishedAt is always a Timestamp now
         val publishedTimestamp =
-          if (publishedValue == null) new Timestamp(Long.MaxValue)
-          else {
-            try {
-              Timestamp.valueOf(
-                publishedValue.replace("T", " ").replace("Z", "")
-              )
-            } catch {
-              case _: IllegalArgumentException =>
-                Timestamp.from(java.time.Instant.parse(publishedValue))
-            }
-          }
+          Option(row.getAs[Timestamp]("publishedAt"))
+            .getOrElse(new Timestamp(Long.MaxValue))
 
         ArticleNode(
           row.getAs[String]("articleId"),
