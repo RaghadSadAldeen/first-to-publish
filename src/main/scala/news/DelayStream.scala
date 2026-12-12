@@ -38,6 +38,15 @@ object DelayStream {
       .withColumn("publishedAt", try_to_timestamp(col("publishedAt")))
       .filter(col("storyId").isNotNull && col("source").isNotNull && col("publishedAt").isNotNull)
 
+
+  /**
+   * Saves one micro-batch of per-source delays.
+   * Part 6 (MongoDB): replace the body with an upsert into the "source_delays"
+   * collection, keyed on storyId + sessionStart + source.
+   */
+  def saveDelays(delays: DataFrame): Unit =
+    delays.write.mode("append").json("output/source-delays")
+
   def start(
              spark: SparkSession,
              bootstrapServers: String = "localhost:9092",
@@ -63,8 +72,7 @@ object DelayStream {
             .orderBy(col("sourceCount").desc, col("storyId"), col("rank"))
             .select("storyId", "source", "publishedAt", "firstSource", "delayMinutes", "rank", "sourceCount")
             .show(15, truncate = false)
-          // Temporary sink until MongoSink (Part 6) is ready.
-          delays.write.mode("append").json("output/source-delays")
+          saveDelays(delays)
         }
         delays.unpersist()
         ()
