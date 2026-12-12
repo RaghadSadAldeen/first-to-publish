@@ -74,4 +74,21 @@ object DelayCalculator {
         "publishedAt", "firstPublishedAt", "firstSource", "delayMinutes", "rank", "sourceCount"
       )
   }
+
+
+  /**
+   * Counts how many articles each source published in each one-hour window of
+   * event time. Late articles are accepted until the watermark passes the window.
+   */
+  def hourlyActivity(articles: DataFrame, watermarkDelay: String = "2 hours"): DataFrame =
+    articles
+      .withWatermark("publishedAt", watermarkDelay)
+      .groupBy(window(col("publishedAt"), "1 hour").as("window"), col("source"))
+      .agg(count(lit(1)).as("articleCount"))
+      .select(
+        col("window.start").as("windowStart"),
+        col("window.end").as("windowEnd"),
+        col("source"),
+        col("articleCount")
+      )
 }
