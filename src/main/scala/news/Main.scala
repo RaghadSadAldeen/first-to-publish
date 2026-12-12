@@ -15,10 +15,17 @@ object Main {
       .getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
 
-    println(s"First-to-Publish pipeline started (similarity threshold $threshold)")
-    StoryStream.start(spark, similarityThreshold = threshold)
-    DelayStream.start(spark)
-    DelayStream.startHourly(spark)
-    spark.streams.awaitAnyTermination()
+    try {
+      println(s"First-to-Publish pipeline started (similarity threshold $threshold)")
+      StoryStream.start(spark, similarityThreshold = threshold)
+      DelayStream.start(spark)
+      DelayStream.startHourly(spark)
+      spark.streams.awaitAnyTermination()
+
+    } finally {
+      spark.streams.active.foreach(_.stop())
+      MongoSink.close()
+      spark.stop()
+    }
   }
 }
