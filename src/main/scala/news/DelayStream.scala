@@ -79,4 +79,38 @@ object DelayStream {
       }
       .start()
   }
+
+
+  /**
+   * Saves one micro-batch of hourly counts. In update mode the same
+   * (windowStart, source) can arrive again with a larger count.
+   * Part 6 (MongoDB): replace the body with an upsert into "hourly_activity",
+   * keyed on windowStart + source.
+   */
+  def saveHourly(counts: DataFrame): Unit =
+    counts.write.mode("append").json("output/hourly-activity")
+
+  /** Streams per-source article counts per hour of publication from news-articles. */
+  def startHourly(
+                   spark: SparkSession,
+                   bootstrapServers: String = "localhost:9092",
+                   watermarkDelay: String = "2 hours"
+                 ): StreamingQuery = {
+    val articles = KafkaReader.read(spark, bootstrapServers, "news-articles")
+    val counts = DelayCalculator.hourlyActivity(articles, watermarkDelay)
+
+    counts.writeStream
+      .queryName("hourly-activity")
+      .outputMode("update") // emit a window's new count every time it changes
+      .option("checkpointLocation", "checkpoints/hourly-activity")
+      .trigger(Trigger.ProcessingTime("5 seconds"))
+      .foreachBatch { (batch: DataFrame, batchId: Long) =>
+        if (!batch.isEmpty) {
+          println(s"[hourly-activity] batch $batchId: ${batch.count()} updated hour/source counts")
+          saveHourly(batch)
+        }
+        ()
+      }
+      .start()
+  }
 }
