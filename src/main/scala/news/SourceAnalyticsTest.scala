@@ -1,4 +1,3 @@
-
 package news
 
 import org.apache.spark.sql.{Row, SparkSession}
@@ -33,6 +32,17 @@ object SourceAnalyticsTest {
 
     def number(row: Row, field: String): Double =
       row.getAs[java.lang.Number](field).doubleValue()
+
+    def isNull(row: Row, field: String): Boolean =
+      row.isNullAt(row.fieldIndex(field))
+
+    val distributionFields = Seq(
+      "under30Min",
+      "from30MinTo2Hours",
+      "from2To6Hours",
+      "from6To24Hours",
+      "over24Hours"
+    )
 
     try {
 
@@ -157,9 +167,12 @@ object SourceAnalyticsTest {
       assert(number(singleRow, "totalStories") == 1)
       assert(number(singleRow, "sharedStories") == 0)
       assert(number(singleRow, "firstCount") == 1)
-      assert(singleRow.isNullAt(
-        singleRow.fieldIndex("firstPercentage")
-      ))
+      assert(number(singleRow, "sharedFirstCount") == 0)
+
+      assert(isNull(singleRow, "firstPercentage"))
+      assert(isNull(singleRow, "averageDelayMinutes"))
+      assert(isNull(singleRow, "medianDelayMinutes"))
+      assert(isNull(singleRow, "rank"))
 
       println("Test 8: Single Source Passed!")
 
@@ -251,13 +264,7 @@ object SourceAnalyticsTest {
 
       assert(number(boundaryRow, "totalStories") == 10)
 
-      Seq(
-        "under30Min",
-        "from30MinTo2Hours",
-        "from2To6Hours",
-        "from6To24Hours",
-        "over24Hours"
-      ).foreach { field =>
+      distributionFields.foreach { field =>
         assert(number(boundaryRow, field) == 2)
       }
 
@@ -334,8 +341,173 @@ object SourceAnalyticsTest {
 
       println("Test 17: Combined Statistics Passed!")
 
+      // ==========================================
+      // New tests for shared-story-only analytics
+      // ==========================================
+
+      val mixedData = Seq(
+        ("S1", t1, "BBC News", 20.0, 2, 2L),
+        ("S1", t1, "The Guardian", 0.0, 1, 2L),
+
+        ("S2", t2, "BBC News", 100.0, 2, 2L),
+        ("S2", t2, "The Guardian", 0.0, 1, 2L),
+
+        ("S3", t1, "BBC News", 0.0, 1, 1L),
+        ("S4", t1, "BBC News", 0.0, 1, 1L),
+        ("S5", t1, "BBC News", 0.0, 1, 1L),
+
+        ("S6", t1, "Sky News", 0.0, 1, 1L)
+
+      ).toDF(columns: _*)
+
+      println("===== MIXED SHARED AND INDIVIDUAL STORIES =====")
+      mixedData.show(false)
+
+      val mixedRanking =
+        SourceAnalytics.sourceRanking(mixedData)
+
+      val mixedRows = mixedRanking.collect()
+        .map(r => r.getAs[String]("source") -> r)
+        .toMap
+
+      // Test 18: Average excludes individual stories
+      val mixedAverage =
+        SourceAnalytics.averageDelay(mixedData)
+          .filter($"source" === "BBC News")
+          .first()
+
+      assert(number(mixedAverage, "averageDelayMinutes") == 60)
+
+      assert(
+        number(mixedRows("BBC News"), "averageDelayMinutes") == 60
+      )
+
+      assert(number(mixedRows("BBC News"), "totalStories") == 5)
+      assert(number(mixedRows("BBC News"), "sharedStories") == 2)
+
+      println("Test 18: Shared Average Delay Passed!")
+
+      // Test 19: Median excludes individual stories
+      assert(
+        number(mixedRows("BBC News"), "medianDelayMinutes") == 60
+      )
+
+      println("Test 19: Shared Median Delay Passed!")
+
+      // Test 20: Ranking unaffected by individual stories
+      val rankingData = Seq(
+        ("R1", t1, "BBC News", 20.0, 2, 2L),
+        ("R1", t1, "The Guardian", 0.0, 1, 2L),
+
+        ("R2", t2, "BBC News", 0.0, 1, 2L),
+        ("R2", t2, "The Guardian", 10.0, 2, 2L),
+
+        ("R3", t1, "BBC News", 0.0, 1, 1L),
+        ("R4", t1, "BBC News", 0.0, 1, 1L),
+        ("R5", t1, "BBC News", 0.0, 1, 1L)
+
+      ).toDF(columns: _*)
+
+      val correctedRanking =
+        SourceAnalytics.sourceRanking(rankingData)
+          .collect()
+          .map(r => r.getAs[String]("source") -> r)
+          .toMap
+
+      assert(
+        number(correctedRanking("BBC News"), "averageDelayMinutes") == 10
+      )
+
+      assert(
+        number(correctedRanking("The Guardian"), "averageDelayMinutes") == 5
+      )
+
+      assert(number(correctedRanking("The Guardian"), "rank") == 1)
+      assert(number(correctedRanking("BBC News"), "rank") == 2)
+
+      println("Test 20: Unbiased Source Ranking Passed!")
+
+      // Test 21: Distribution excludes individual stories
+      val mixedDistribution =
+        SourceAnalytics.delayDistribution(mixedData)
+          .filter($"source" === "BBC News")
+          .first()
+
+      assert(number(mixedDistribution, "totalStories") == 5)
+      assert(number(mixedDistribution, "under30Min") == 1)
+      assert(number(mixedDistribution, "from30MinTo2Hours") == 1)
+      assert(number(mixedDistribution, "from2To6Hours") == 0)
+      assert(number(mixedDistribution, "from6To24Hours") == 0)
+      assert(number(mixedDistribution, "over24Hours") == 0)
+
+      println("Test 21: Shared Delay Distribution Passed!")
+
+      // Test 22: Source with no shared stories
+      val skyRow = mixedRows("Sky News")
+
+      assert(number(skyRow, "totalStories") == 1)
+      assert(number(skyRow, "sharedStories") == 0)
+      assert(number(skyRow, "firstCount") == 1)
+      assert(number(skyRow, "sharedFirstCount") == 0)
+
+      assert(isNull(skyRow, "averageDelayMinutes"))
+      assert(isNull(skyRow, "medianDelayMinutes"))
+      assert(isNull(skyRow, "firstPercentage"))
+      assert(isNull(skyRow, "rank"))
+
+      val skyAverage =
+        SourceAnalytics.averageDelay(mixedData)
+          .filter($"source" === "Sky News")
+          .first()
+
+      assert(isNull(skyAverage, "averageDelayMinutes"))
+
+      val skyDistribution =
+        SourceAnalytics.delayDistribution(mixedData)
+          .filter($"source" === "Sky News")
+          .first()
+
+      distributionFields.foreach { field =>
+        assert(number(skyDistribution, field) == 0)
+      }
+
+      assert(
+        mixedRanking.collect().last.getAs[String]("source") == "Sky News"
+      )
+
+      println("Test 22: No Shared Stories Passed!")
+
+      // Test 23: Distribution sum equals shared stories
+      val finalStatistics =
+        SourceAnalytics.combinedStatistics(mixedData)
+
+      val finalRows = finalStatistics.collect()
+
+      assert(finalRows.length == 3)
+
+      finalRows.foreach { row =>
+
+        val distributionSum = distributionFields
+          .map(field => number(row, field))
+          .sum
+
+        assert(
+          distributionSum == number(row, "sharedStories"),
+          s"Distribution mismatch for ${row.getAs[String]("source")}"
+        )
+      }
+
+      assert(
+        finalRows.last.getAs[String]("source") == "Sky News"
+      )
+
+      println("===== CORRECTED SOURCE STATISTICS =====")
+      finalStatistics.show(false)
+
+      println("Test 23: Distribution Consistency Passed!")
+
       println("========================================")
-      println("All 17 Source Analytics Tests Passed!")
+      println("All 23 Source Analytics Tests Passed!")
       println("========================================")
 
     } finally {
