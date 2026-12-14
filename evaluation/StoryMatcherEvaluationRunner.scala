@@ -11,7 +11,7 @@ object StoryMatcherEvaluationRunner {
 
     val dataPath =
       if (args.nonEmpty) args(0)
-      else "data/prepared/news_march_2021"
+      else "data/prepared/news_jan-mar_2021"
 
     val spark = SparkSession.builder()
       .appName("StoryMatcherEvaluation")
