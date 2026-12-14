@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>First-to-Publish Dashboard</title>
+
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+    <script src="/api.js" defer></script>
+    <script src="/dashboard.js" defer></script>
+</head>
+
+<body>
+
+<header class="header">
+    <div>
+        <h1>First-to-Publish</h1>
+        <p>News Speed Tracker</p>
+    </div>
+
+    <nav>
+        <a href="/" class="active">Overview</a>
+        <a href="/activity.html">Hourly Activity</a>
+    </nav>
+</header>
+
+<main class="container">
+
+    <section class="page-heading">
+        <div>
+            <h2>Publishing Analytics</h2>
+            <p>Compare news sources and publishing delays.</p>
+        </div>
+
+        <div class="status">
+            <span id="connectionStatus">Connecting...</span>
+            <small id="lastUpdated">Not updated yet</small>
+        </div>
+    </section>
+
+    <section class="filters">
+
+        <div class="filter-group">
+            <label for="sourceFilter">News Source</label>
+            <select id="sourceFilter">
+                <option value="">All Sources</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="fromDate">From</label>
+            <input type="date" id="fromDate">
+        </div>
+
+        <div class="filter-group">
+            <label for="toDate">To</label>
+            <input type="date" id="toDate">
+        </div>
+
+        <button id="applyFilters">Apply Filters</button>
+        <button id="resetFilters" class="secondary">Reset</button>
+
+    </section>
+
+    <p id="errorMessage" class="error" hidden></p>
+
+    <section class="kpi-grid">
+
+        <article class="kpi-card">
+            <span>Articles</span>
+            <h2 id="totalArticles">—</h2>
+            <small>Recorded hourly activity</small>
+        </article>
+
+        <article class="kpi-card">
+            <span>Stories</span>
+            <h2 id="totalStories">—</h2>
+            <small>Recorded story sessions</small>
+        </article>
+
+        <article class="kpi-card">
+            <span>Shared Stories</span>
+            <h2 id="sharedStories">—</h2>
+            <small>Covered by multiple sources</small>
+        </article>
+
+        <article class="kpi-card">
+            <span>Fastest Average</span>
+            <h2 id="fastestSource">—</h2>
+            <small id="fastestDelay">Average publishing delay</small>
+        </article>
+
+    </section>
+
+    <p class="section-note">
+        Source statistics represent the latest saved analytics.
+        Date filters apply to story records and hourly activity.
+    </p>
+
+    <section class="charts-grid">
+
+        <article class="panel">
+            <h3>Who Publishes First?</h3>
+            <p>First publisher count in shared stories</p>
+
+            <div class="chart-container">
+                <canvas id="firstPublisherChart"></canvas>
+            </div>
+        </article>
+
+        <article class="panel">
+            <h3>Average Publishing Delay</h3>
+            <p>Average delay in minutes, including first publishers</p>
+
+            <div class="chart-container">
+                <canvas id="averageDelayChart"></canvas>
+            </div>
+        </article>
+
+        <article class="panel full-width">
+            <h3>Delay Distribution</h3>
+            <p>Publishing delay ranges, including zero delays</p>
+
+            <div class="chart-container">
+                <canvas id="delayDistributionChart"></canvas>
+            </div>
+        </article>
+
+    </section>
+
+    <section class="panel">
+        <h3>Source Ranking</h3>
+        <p>Ranking based on saved source analytics</p>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Source</th>
+                    <th>Total Stories</th>
+                    <th>Shared Stories</th>
+                    <th>Shared First</th>
+                    <th>First %</th>
+                    <th>Avg. Delay (min)</th>
+                    <th>Median (min)</th>
+                </tr>
+                </thead>
+
+                <tbody id="rankingTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h3>Story Timeline</h3>
+        <p>Compare publishing times for a selected shared story.</p>
+
+        <div class="filter-group story-filter">
+            <label for="storySelect">Select Story</label>
+
+            <select id="storySelect">
+                <option value="">Select a story</option>
+            </select>
+        </div>
+
+        <div id="storySummary"></div>
+
+        <div class="chart-container">
+            <canvas id="storyTimelineChart"></canvas>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Source</th>
+                    <th>Published At (UTC)</th>
+                    <th>Delay (min)</th>
+                </tr>
+                </thead>
+
+                <tbody id="storyTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer>
+        First-to-Publish · Big Data Engineering
+        <br>
+        Dashboard refreshes automatically every 10 seconds.
+    </footer>
+
+</main>
+
+</body>
+</html>
