@@ -14,7 +14,7 @@ object StoryStream {
   def start(
              spark: SparkSession,
              bootstrapServers: String = "localhost:9092",
-             similarityThreshold: Double = 0.40,
+             similarityThreshold: Double = 0.25,
              triggerSeconds: Int = 30
            ): StreamingQuery = {
     val articles = KafkaReader.read(spark, bootstrapServers, "news-articles")
