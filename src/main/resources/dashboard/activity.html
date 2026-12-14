@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hourly Activity · First-to-Publish</title>
+
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+    <script src="/api.js" defer></script>
+    <script src="/activity.js" defer></script>
+</head>
+
+<body>
+
+<header class="header">
+    <div>
+        <h1>First-to-Publish</h1>
+        <p>News Speed Tracker</p>
+    </div>
+
+    <nav>
+        <a href="/">Overview</a>
+        <a href="/activity.html" class="active">Hourly Activity</a>
+    </nav>
+</header>
+
+<main class="container">
+
+    <section class="page-heading">
+        <div>
+            <h2>Hourly Activity</h2>
+            <p>How many articles each source publishes per hour (Part 5: 1-hour tumbling window with a watermark).</p>
+        </div>
+
+        <div class="status">
+            <span id="connectionStatus">Connecting...</span>
+            <small id="lastUpdated">Not updated yet</small>
+        </div>
+    </section>
+
+    <section class="filters">
+
+        <div class="filter-group">
+            <label for="sourceFilter">News Source</label>
+            <select id="sourceFilter">
+                <option value="">All Sources</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="fromDate">From</label>
+            <input type="date" id="fromDate">
+        </div>
+
+        <div class="filter-group">
+            <label for="toDate">To</label>
+            <input type="date" id="toDate">
+        </div>
+
+        <button id="applyFilters">Apply Filters</button>
+        <button id="resetFilters" class="secondary">Reset</button>
+
+    </section>
+
+    <p id="errorMessage" class="error" hidden></p>
+
+    <section class="kpi-grid">
+
+        <article class="kpi-card">
+            <span>Articles</span>
+            <h2 id="totalArticles">—</h2>
+            <small>Published in the selected period</small>
+        </article>
+
+        <article class="kpi-card">
+            <span>Most Active Source</span>
+            <h2 id="topSource">—</h2>
+            <small id="topSourceCount">Articles</small>
+        </article>
+
+        <article class="kpi-card">
+            <span>Busiest Hour (UTC)</span>
+            <h2 id="busiestHour">—</h2>
+            <small id="busiestHourCount">Articles</small>
+        </article>
+
+        <article class="kpi-card">
+            <span>Busiest Day</span>
+            <h2 id="busiestDay">—</h2>
+            <small id="busiestDayCount">Articles</small>
+        </article>
+
+    </section>
+
+    <section class="charts-grid">
+
+        <article class="panel full-width">
+            <h3>Articles by Hour of Day</h3>
+            <p>All days added together, hours in UTC</p>
+
+            <div class="chart-container">
+                <canvas id="hourOfDayChart"></canvas>
+            </div>
+        </article>
+
+        <article class="panel full-width">
+            <h3>Articles per Day</h3>
+            <p>Daily total of the hourly counts</p>
+
+            <div class="chart-container">
+                <canvas id="perDayChart"></canvas>
+            </div>
+        </article>
+
+    </section>
+
+    <section class="panel">
+        <h3>Articles per Source</h3>
+        <p>Share of all articles in the selected period</p>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Source</th>
+                    <th>Articles</th>
+                    <th>Share</th>
+                    <th>Active Hours</th>
+                </tr>
+                </thead>
+
+                <tbody id="sourceTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer>
+        First-to-Publish · Big Data Engineering
+        <br>
+        Dashboard refreshes automatically every 10 seconds.
+    </footer>
+
+</main>
+
+</body>
+</html>
