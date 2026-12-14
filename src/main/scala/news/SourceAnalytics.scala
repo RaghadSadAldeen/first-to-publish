@@ -1,4 +1,3 @@
-
 package news
 
 import org.apache.spark.sql.{DataFrame, SparkSession}
@@ -55,7 +54,7 @@ object SourceAnalytics {
       )
   }
 
-  // 2. Average publication delay
+  // 2. Average publication delay for shared stories only
   def averageDelay(df: DataFrame): DataFrame = {
 
     prepareData(df).createOrReplaceTempView("story_results")
@@ -63,10 +62,16 @@ object SourceAnalytics {
     df.sparkSession.sql("""
       SELECT
         source,
-        AVG(delayMinutes) AS averageDelayMinutes
+        AVG(
+          CASE WHEN sourceCount > 1
+          THEN delayMinutes
+          END
+        ) AS averageDelayMinutes
+
       FROM story_results
       GROUP BY source
-      ORDER BY averageDelayMinutes ASC, source ASC
+      ORDER BY averageDelayMinutes ASC NULLS LAST,
+               source ASC
     """)
   }
 
@@ -80,6 +85,7 @@ object SourceAnalytics {
         source,
         SUM(CASE WHEN rank = 1 THEN 1 ELSE 0 END)
           AS firstCount
+
       FROM story_results
       GROUP BY source
       ORDER BY firstCount DESC, source ASC
@@ -87,6 +93,7 @@ object SourceAnalytics {
   }
 
   // 4. Source ranking, median and first percentage
+  // Delay metrics are calculated using shared stories only
   def sourceRanking(df: DataFrame): DataFrame = {
 
     prepareData(df).createOrReplaceTempView("story_results")
@@ -106,18 +113,29 @@ object SourceAnalytics {
           SUM(CASE WHEN rank = 1 AND sourceCount > 1
             THEN 1 ELSE 0 END) AS sharedFirstCount,
 
-          AVG(delayMinutes) AS averageDelayMinutes,
+          AVG(
+            CASE WHEN sourceCount > 1
+            THEN delayMinutes
+            END
+          ) AS averageDelayMinutes,
 
-          MEDIAN(delayMinutes) AS medianDelayMinutes
+          MEDIAN(
+            CASE WHEN sourceCount > 1
+            THEN delayMinutes
+            END
+          ) AS medianDelayMinutes
 
         FROM story_results
         GROUP BY source
       )
 
       SELECT
-        DENSE_RANK() OVER (
-          ORDER BY averageDelayMinutes ASC
-        ) AS rank,
+        CASE
+          WHEN sharedStories = 0 THEN NULL
+          ELSE DENSE_RANK() OVER (
+            ORDER BY averageDelayMinutes ASC NULLS LAST
+          )
+        END AS rank,
 
         source,
         totalStories,
@@ -139,11 +157,11 @@ object SourceAnalytics {
         END AS firstPercentage
 
       FROM source_statistics
-      ORDER BY rank ASC, source ASC
+      ORDER BY rank ASC NULLS LAST, source ASC
     """)
   }
 
-  // 5. Delay distribution
+  // 5. Delay distribution for shared stories only
   def delayDistribution(df: DataFrame): DataFrame = {
 
     prepareData(df).createOrReplaceTempView("story_results")
@@ -153,22 +171,27 @@ object SourceAnalytics {
         source,
         COUNT(*) AS totalStories,
 
-        SUM(CASE WHEN delayMinutes < 30
+        SUM(CASE WHEN sourceCount > 1
+          AND delayMinutes < 30
           THEN 1 ELSE 0 END) AS under30Min,
 
-        SUM(CASE WHEN delayMinutes >= 30
+        SUM(CASE WHEN sourceCount > 1
+          AND delayMinutes >= 30
           AND delayMinutes < 120
           THEN 1 ELSE 0 END) AS from30MinTo2Hours,
 
-        SUM(CASE WHEN delayMinutes >= 120
+        SUM(CASE WHEN sourceCount > 1
+          AND delayMinutes >= 120
           AND delayMinutes < 360
           THEN 1 ELSE 0 END) AS from2To6Hours,
 
-        SUM(CASE WHEN delayMinutes >= 360
+        SUM(CASE WHEN sourceCount > 1
+          AND delayMinutes >= 360
           AND delayMinutes < 1440
           THEN 1 ELSE 0 END) AS from6To24Hours,
 
-        SUM(CASE WHEN delayMinutes >= 1440
+        SUM(CASE WHEN sourceCount > 1
+          AND delayMinutes >= 1440
           THEN 1 ELSE 0 END) AS over24Hours
 
       FROM story_results
@@ -230,7 +253,7 @@ object SourceAnalytics {
       .drop("totalStories")
 
     ranking.join(distribution, Seq("source"), "left")
-      .orderBy(col("rank"), col("source"))
+      .orderBy(col("rank").asc_nulls_last, col("source"))
   }
 
   // 8. Save analytics results to MongoDB
@@ -274,7 +297,7 @@ object SourceAnalytics {
 
         } else {
 
-          println("===== AVERAGE DELAY =====")
+          println("===== AVERAGE DELAY (SHARED STORIES) =====")
           averageDelay(data).show(false)
 
           println("===== FIRST PUBLISHER COUNT =====")
